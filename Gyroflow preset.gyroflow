@@ -1,0 +1,41 @@
+{
+  "title": "Gyroflow preset - DJI Avata 2 (FPV cinematico, 4K 16:9)",
+  "version": 4,
+  "stabilization": {
+    "fov": 1.0,
+    "method": "Default",
+    "smoothing_params": [
+      { "name": "smoothness", "value": 0.5 },
+      { "name": "smoothness_pitch", "value": 0.5 },
+      { "name": "smoothness_yaw", "value": 0.5 },
+      { "name": "smoothness_roll", "value": 0.5 },
+      { "name": "per_axis", "value": 0.0 },
+      { "name": "trim_range_only", "value": 1.0 },
+      { "name": "max_smoothness", "value": 1.0 },
+      { "name": "alpha_0_1s", "value": 0.1 }
+    ],
+    "adaptive_zoom_window": 4.0,
+    "adaptive_zoom_method": 1,
+    "lens_correction_amount": 1.0,
+    "output_projection": "rectilinear",
+    "horizon_lock_amount": 0.0,
+    "horizon_lock_roll": 0.0,
+    "use_gravity_vectors": false,
+    "max_zoom": 130.0,
+    "max_zoom_iterations": 5,
+    "video_speed_affects_smoothing": true,
+    "video_speed_affects_zooming": true
+  },
+  "output": {
+    "codec": "H.265/HEVC",
+    "codec_options": "",
+    "output_width": 3840,
+    "output_height": 2160,
+    "bitrate": 150.0,
+    "use_gpu": true,
+    "audio": true,
+    "pixel_format": "",
+    "keyframe_distance": 1.0,
+    "interpolation": "Lanczos4"
+  }
+}

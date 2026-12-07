@@ -1,0 +1,1 @@
+CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File ""S:\Utility DJI Avata 2\Importa e organizza\ImportaAvata.ps1"" -Sorveglia", 0, False

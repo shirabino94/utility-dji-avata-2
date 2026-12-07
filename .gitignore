@@ -1,0 +1,12 @@
+# Registri e log personali (contengono i percorsi e i nomi dei file importati)
+*.csv
+*.log
+*.part
+
+# Script usati una volta sola per riordinare il PC (non pubblici)
+Organizza.*
+Pulizia.*
+Annulla.*
+AnnullaPulizia.*
+LEGGIMI.txt
+vecchio avvio automatico/
