@@ -345,6 +345,16 @@ function Trova-Gyroflow {
   $null
 }
 
+# Il drone espone due dischi (memoria interna e scheda SD): conta solo quello con file DJI veri
+function Ha-FileDJI([string]$root) {
+  $dcim = Join-Path $root 'DCIM'
+  if (-not (Test-Path -LiteralPath $dcim -PathType Container)) { return $false }
+  foreach ($f in [IO.Directory]::EnumerateFiles($dcim, 'DJI_*', 'AllDirectories')) {
+    if ($Estensioni -contains [IO.Path]::GetExtension($f).ToLower()) { return $true }
+  }
+  $false
+}
+
 function Unita-Candidate {
   $destRoot = [IO.Path]::GetPathRoot($Destinazione).ToUpper()
   $sysRoot  = ($env:SystemDrive + '\').ToUpper()
@@ -354,7 +364,7 @@ function Unita-Candidate {
       $root = $d.RootDirectory.FullName.ToUpper()
       if ($root -eq $destRoot -or $root -eq $sysRoot) { continue }
       if ($d.DriveType -ne 'Removable' -and $d.DriveType -ne 'Fixed') { continue }
-      if (Test-Path -LiteralPath (Join-Path $root 'DCIM') -PathType Container) { $root }
+      if (Ha-FileDJI $root) { $root }
     } catch { }
   }
 }
@@ -382,12 +392,12 @@ function Ora-Ripresa([IO.FileInfo]$f) {
 
 # Raggruppa TUTTI i file della scheda in voli (così il nome della cartella resta lo stesso anche
 # se una parte era già stata importata) e tiene solo quelli nuovi.
-function Analizza([string]$root) {
-  $dcim = Join-Path $root 'DCIM'
+function Analizza([string[]]$radici) {
+  $dcim = @($radici | ForEach-Object { Join-Path $_ 'DCIM' })
   $tutti = @(Get-ChildItem -LiteralPath $dcim -File -Recurse -Force -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -like 'DJI_*' -and ($Estensioni -contains $_.Extension.ToLower()) } |
     ForEach-Object { [pscustomobject]@{ F = $_; T = (Ora-Ripresa $_) } } | Sort-Object T)
-  $modello = Modello-Unita $root
+  $modello = Modello-Unita $radici[0]
   $disp = if ($modello -match 'Osmo|Pocket') { 'Osmo Pocket 3' } else { 'Avata 2' }
   $esistenti = Nomi-Esistenti
   $voli = New-Object System.Collections.Generic.List[object]
@@ -404,7 +414,7 @@ function Analizza([string]$root) {
     if (-not ($esistenti.Contains($i.F.Name) -or $esistenti.Contains("${base}_stabilized.mp4"))) { $cur.Nuovi.Add($i.F) }
     $prev = $i.T
   }
-  [pscustomobject]@{ Root = $root; Modello = $modello; Disp = $disp; Voli = $voli; NTotali = $tutti.Count }
+  [pscustomobject]@{ Root = ($radici -join ', '); Modello = $modello; Disp = $disp; Voli = $voli; NTotali = $tutti.Count }
 }
 
 function Carta-Volo($v) {
@@ -543,14 +553,15 @@ function Mostra-Attesa {
   $ui.Piede.Text = "Destinazione: $Destinazione"
 }
 
-function Mostra-Collegato([string]$root) {
+function Mostra-Collegato([string[]]$radici) {
+  $root = ($radici | ForEach-Object { $_.TrimEnd('\') }) -join ' + '
   Set-Pillola "Analizzo $root…" '#3B82F6' $true; Aggiorna-Schermo
-  $a = Analizza $root
-  $script:Analisi = $a; $script:UnitaMostrata = $root; $script:Stato = 'Collegato'
+  $a = Analizza $radici
+  $script:Analisi = $a; $script:UnitaMostrata = $radici; $script:Stato = 'Collegato'
   $nuovi = @($a.Voli | ForEach-Object { $_.Nuovi } | ForEach-Object { $_ })
   $byte = ($nuovi | Measure-Object Length -Sum).Sum
   $ui.DroneNome.Text = "DJI $($a.Disp) collegato"
-  $ui.DroneInfo.Text = (@($a.Modello, "$($a.NTotali) file sulla scheda", "unità $($root.TrimEnd('\'))") | Where-Object { $_ }) -join '  ·  '
+  $ui.DroneInfo.Text = (@($a.Modello, "$($a.NTotali) file sulla scheda", "unità $root") | Where-Object { $_ }) -join '  ·  '
   $ui.ListaVoli.Children.Clear()
   $voliNuovi = @($a.Voli | Where-Object { $_.Nuovi.Count })
   if ($voliNuovi.Count) {
@@ -754,9 +765,9 @@ $timer.Add_Tick({
     } elseif ((Get-Date) - $script:UltimoControllo -gt [TimeSpan]::FromSeconds(1.5)) {
       $script:UltimoControllo = Get-Date
       $unita = @(Unita-Candidate)
-      if ($script:Stato -eq 'Attesa' -and $unita.Count) { Mostra-Collegato $unita[0] }
-      elseif ($script:Stato -eq 'Collegato' -and ($unita -notcontains $script:UnitaMostrata)) {
-        Log "Scollegato $($script:UnitaMostrata)"; Mostra-Attesa
+      if ($script:Stato -eq 'Attesa' -and $unita.Count) { Mostra-Collegato $unita }
+      elseif ($script:Stato -eq 'Collegato' -and @($script:UnitaMostrata | Where-Object { $unita -notcontains $_ }).Count) {
+        Log "Scollegato $($script:UnitaMostrata -join ', ')"; Mostra-Attesa
       }
     }
 
